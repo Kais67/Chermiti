@@ -120,3 +120,36 @@ a.marque{display:flex;color:var(--papier);text-decoration:none}a.btn{display:inl
 .btn-ecole:hover{transform:translate(1px,1px);box-shadow:2px 2px 0 var(--encre)}.btn-ecole:focus-visible,.acces-plateforme:focus-visible{outline:3px solid var(--corail);outline-offset:3px}
 .acces-plateforme{position:fixed;left:14px;bottom:14px;z-index:60;display:inline-flex;align-items:center;gap:.4rem;padding:.6rem 1rem;border-radius:99px;background:var(--encre);color:#fff;font-weight:700;font-size:.9rem;text-decoration:none;box-shadow:0 3px 10px rgba(0,0,0,.25)}
 .acces-plateforme:hover{background:#000}
+
+/* ===== Thèmes de couleur par école (choisis par le propriétaire de la plateforme) ===== */
+[data-theme=bleu]{--corail:#2563c7;--corail-f:#4f8be8}[data-theme=vert]{--corail:#2f8f4e;--corail-f:#52b36f}[data-theme=violet]{--corail:#7b4fc9;--corail-f:#9a73e0}
+[data-theme=orange]{--corail:#e07b00;--corail-f:#f59a2a}[data-theme=turquoise]{--corail:#12908f;--corail-f:#2bb5b3}
+
+/* ===== Univers « école primaire » : arc-en-ciel, illustration, mascotte, animations douces ===== */
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:6px;background:linear-gradient(90deg,#f26a4b,#f7c548,#52b36f,#2f6fb5,#7a55b3,#d8588c);z-index:100}
+.menu{background:linear-gradient(180deg,var(--encre) 0%,#2b3f86 100%)}
+@keyframes flotte{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}@keyframes pivote{to{transform:rotate(360deg)}}@keyframes entree{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.illustration{width:100%;max-width:400px;height:auto;filter:drop-shadow(4px 5px 0 var(--trait));flex-shrink:0}
+.soleil-g{transform-origin:330px 58px;animation:pivote 40s linear infinite}.enfant{animation:flotte 2.6s ease-in-out infinite}.enfant.e1{animation-delay:.5s}.enfant.e2{animation-delay:1s}.etoile{animation:flotte 3s ease-in-out infinite}.etoile.s1{animation-delay:.8s}.etoile.s2{animation-delay:1.6s}
+.hero{display:grid!important;grid-template-columns:1fr auto;gap:1.6rem;align-items:center}.hero h1{font-size:2.6rem}.hero .kicker{display:inline-block;background:var(--soleil);border:2px solid var(--encre);border-radius:99px;padding:.15rem .8rem;font-weight:800;font-size:.9rem;transform:rotate(-2deg)}
+.hero .bienvenue{font-size:1.2rem;font-weight:800;color:var(--corail)}
+@media(max-width:760px){.hero{grid-template-columns:1fr!important}.hero h1{font-size:2rem}.illustration{max-width:300px;margin:0 auto}}
+.landing main,.landing>form,.page>*{animation:entree .35s ease both}
+.tuiles a,.tuile{transition:transform .15s}.tuiles a:hover,.tuile:hover{transform:translateY(-5px) rotate(-1.2deg)}
+.carte{border-radius:18px}.btn{border-radius:14px;padding:.6rem 1.1rem}input,select,textarea{min-height:44px}
+.mascotte{font-size:2.4rem;line-height:1;display:inline-block;animation:flotte 3s ease-in-out infinite}
+.accueil-login{display:flex;align-items:center;gap:.6rem}.accueil-login .mascotte{font-size:2.2rem}.voir-mdp{position:absolute;inset-inline-end:.5rem;top:50%;transform:translateY(-50%);background:none;border:0;font-size:1.3rem;cursor:pointer;padding:.3rem}
+.champ-mdp{position:relative;display:block}.champ-mdp input{padding-inline-end:2.8rem;width:100%}
+.pied-page{margin-top:2rem;padding-top:1rem;border-top:2px dashed var(--trait);display:flex;gap:1.2rem;flex-wrap:wrap;justify-content:center;font-size:.9rem}.pied-page a{color:var(--encre2)}
+.bandeau{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;padding:.6rem 1rem;border-radius:14px;margin:0 0 1rem;font-weight:700;border:2px solid var(--encre)}
+.bandeau.alerte{background:#fff1dc;border-color:#c77700;color:#7a4a00}.bandeau.urgent{background:#fde8e6;border-color:#b3261e;color:#8c1d16}.bandeau.assist{background:#e6f0ff;border-color:#2563c7;color:#173f84}
+.cadenas{opacity:.6}.onglets button.verrou{border-style:dashed;opacity:.75}
+.legal{max-width:760px;margin:0 auto;padding:2rem 1.2rem 4rem}.legal h2{margin-top:1.6rem}.legal .note{background:#fff1dc;border:2px dashed #c77700;border-radius:12px;padding:.7rem 1rem}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== Console propriétaire : cartes d'écoles ===== */
+.ecoles-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:1rem;margin:1rem 0}
+.ecole-carte{background:var(--blanc);border:2px solid var(--encre);border-radius:18px;padding:1rem 1.1rem;box-shadow:4px 4px 0 var(--trait)}.ecole-carte.off{opacity:.7;border-style:dashed}
+.ec-t{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}.ec-t h3{margin:0;flex:1 1 auto}.ec-pt{width:16px;height:16px;border-radius:99px;flex:none}
+.ec-badges{display:flex;gap:.4rem;flex-wrap:wrap;margin:.5rem 0}.ec-act{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.7rem}.ec-act .btn{font-size:.85rem;padding:.4rem .75rem}
+.btn.danger{color:var(--rouge);border-color:var(--rouge)}

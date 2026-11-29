@@ -20,7 +20,7 @@ function cors(q,r,n){const o=q.headers.origin;
 async function seedDemoEcoles(tenants){
  const{seedEcole,ECOLES}=require('../scripts/seed-demo');
  for(const e of ECOLES){if(await tenants.find(e.slug))continue;
-  await tenants.provision({slug:e.slug,nom:e.nom,langue:e.langue,admin:{email:`admin.${e.code}@demo.tn`,password:e.password,nom:'Administrateur '+e.code.toUpperCase()}});
+  await tenants.provision({slug:e.slug,nom:e.nom,langue:e.langue,plan:'premium',couleur:e.couleur,admin:{email:`admin.${e.code}@demo.tn`,password:e.password,nom:'Administrateur '+e.code.toUpperCase()}});
   const t=await tenants.get(e.slug);const r=await seedEcole(t.db,{code:e.code,nomEcole:e.nom,password:e.password,seed:e.seed,adminEmail:`admin.${e.code}@demo.tn`});console.log('École de démonstration créée :',e.slug,'(',r.eleves,'élèves )')}}
 async function createServer({platformTarget}={}){
  const platform=await openPlatform(platformTarget),tenants=new Tenants(platform);

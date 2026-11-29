@@ -8,13 +8,13 @@ const CAT={ar,en};
 let cur=(()=>{try{const l=localStorage.getItem('lang');return LANGS[l]?l:'fr'}catch{return'fr'}})();
 const interp=(s,v)=>v?s.replace(/\{(\w+)\}/g,(m,k)=>v[k]!==undefined?v[k]:m):s;
 export const langue=()=>cur;
-export function tt(k,v){if(typeof k!=='string')return k;const c=CAT[cur];return interp((c&&c[k])||k,v)}
+export function tt(k,v){if(typeof k!=='string')return k;const c=CAT[cur];if(c&&c[k]!==undefined)return interp(c[k],v);if(!v&&c&&k.length>12){const m=motif(k);if(m!==null)return m}return interp(k,v)}
 // Messages d'erreur du serveur (français) : correspondance exacte, sinon par motif (« …({n} TND) »)
 const motifs={};
 function motifsDe(l){if(!motifs[l]){motifs[l]=Object.keys(CAT[l]||{}).filter(k=>k.includes('{')).map(k=>{const noms=[...k.matchAll(/\{(\w+)\}/g)].map(m=>m[1]);
   return{k,noms,re:new RegExp('^'+k.replace(/[.*+?^$()|[\]\\]/g,'\\$&').replace(/\{\w+\}/g,'(.+?)')+'$')}})}return motifs[l]}
-export function tr_serveur(m){if(typeof m!=='string'||cur==='fr')return m;const c=CAT[cur]||{};if(c[m])return c[m];
- for(const{k,noms,re}of motifsDe(cur)){const x=re.exec(m);if(x)return interp(c[k],Object.fromEntries(noms.map((n,i)=>[n,x[i+1]])))}return m}
+function motif(m){const c=CAT[cur]||{};for(const{k,noms,re}of motifsDe(cur)){const x=re.exec(m);if(x)return interp(c[k],Object.fromEntries(noms.map((n,i)=>[n,x[i+1]])))}return null}
+export function tr_serveur(m){if(typeof m!=='string'||cur==='fr')return m;const c=CAT[cur]||{};if(c[m])return c[m];const t=motif(m);return t===null?m:t}
 export const fmtDate=(d,opt)=>{try{return new Intl.DateTimeFormat(LANGS[cur].locale,opt||{dateStyle:'medium'}).format(new Date(d))}catch{return d}};
 export const fmtNum=(n,opt)=>new Intl.NumberFormat(LANGS[cur].locale,opt).format(n);
 export function appliquer(l){const d=document.documentElement;d.lang=l;d.dir=LANGS[l].dir;document.title=document.title}

@@ -83,5 +83,5 @@ async function seedEcole(db,{code='a',nomEcole,password,seed=1,adminEmail,annee=
   void compta;
  })();
  return{eleves:(await db.prepare('SELECT COUNT(*) n FROM eleves').get()).n}}
-const ECOLES=[{slug:'ecole-a',code:'a',nom:'École Abou El Kacem Chebbi (démo A)',password:'DemoEcoleA#2026',seed:11,langue:'fr'},{slug:'ecole-b',code:'b',nom:'École Ibn Khaldoun (démo B)',password:'DemoEcoleB#2026',seed:23,langue:'fr'}];
+const ECOLES=[{slug:'ecole-a',code:'a',nom:'École Abou El Kacem Chebbi (démo A)',password:'DemoEcoleA#2026',seed:11,langue:'fr',couleur:'corail'},{slug:'ecole-b',code:'b',nom:'École Ibn Khaldoun (démo B)',password:'DemoEcoleB#2026',seed:23,langue:'fr',couleur:'bleu'}];
 module.exports={seedEcole,ECOLES};

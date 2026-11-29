@@ -26,22 +26,24 @@ async function createPgDatabase(adminUrl,name){
 
 class Tenants{
  constructor(platform,{max=Number(process.env.TENANTS_CACHE)||25}={}){this.p=platform;this.cache=new Map();this.pending=new Map();this.max=max}
- list(){return this.p.prepare('SELECT id,slug,nom,statut,db_driver,langue_defaut,plan,fin_abonnement,contact_nom,contact_email,created_at FROM ecoles ORDER BY id').all()}
+ list(){return this.p.prepare('SELECT id,slug,nom,statut,db_driver,langue_defaut,plan,fin_abonnement,contact_nom,contact_email,couleur,created_at FROM ecoles ORDER BY id').all()}
  find(slug){return this.p.prepare('SELECT * FROM ecoles WHERE slug=?').get(slug)}
  async get(slug){
   const hit=this.cache.get(slug);if(hit){hit.last=Date.now();return hit}
   if(this.pending.has(slug))return this.pending.get(slug);
   const pr=(async()=>{const row=await this.find(slug);if(!row)return null;
    const db=await open(decrypt(row.db_ref),{max:Number(process.env.TENANT_POOL_MAX)||5});
-   db.uploadsDir=row.uploads_dir?path.join(UPLOADS,row.uploads_dir):UPLOADS;fs.mkdirSync(db.uploadsDir,{recursive:true});db.ecole=row.slug;db.ecoleNom=row.nom;
+   db.uploadsDir=row.uploads_dir?path.join(UPLOADS,row.uploads_dir):UPLOADS;fs.mkdirSync(db.uploadsDir,{recursive:true});db.ecole=row.slug;db.ecoleNom=row.nom;db.plan=row.plan;db.couleur=row.couleur;db.abonnement={fin:row.fin_abonnement,contact_nom:row.contact_nom,contact_email:row.contact_email};
    const e={row,db,app:require('../app')(db),last:Date.now()};this.cache.set(slug,e);await this.evict();return e})().finally(()=>this.pending.delete(slug));
   this.pending.set(slug,pr);return pr}
  async evict(){while(this.cache.size>this.max){const[k,v]=[...this.cache].sort((a,b)=>a[1].last-b[1].last)[0];this.cache.delete(k);try{await v.db.close()}catch{}}}
+ // Met à jour à chaud (sans fermer la base) les informations d'une école déjà ouverte : nom, plan, couleur, abonnement
+ async rafraichir(slug){const e=this.cache.get(slug);if(!e)return;const row=await this.find(slug);if(!row)return;e.row=row;Object.assign(e.db,{ecoleNom:row.nom,plan:row.plan,couleur:row.couleur,abonnement:{fin:row.fin_abonnement,contact_nom:row.contact_nom,contact_email:row.contact_email}})}
  async invalidate(slug){const e=this.cache.get(slug);this.cache.delete(slug);if(e)try{await e.db.close()}catch{}}
  async closeAll(){for(const s of[...this.cache.keys()])await this.invalidate(s)}
  async audit(adminId,action,slug,details){await this.p.prepare('INSERT INTO audit_plateforme(super_admin_id,action,ecole_slug,details) VALUES(?,?,?,?)').run(adminId||null,action,slug||null,details?JSON.stringify(details):null)}
  // Création d'une école : base indépendante + migrations + premier administrateur
- async provision({slug,nom,langue='fr',databaseUrl,admin,superAdminId,plan='essai',finAbonnement=null,contact={}}){
+ async provision({slug,nom,langue='fr',databaseUrl,admin,superAdminId,plan='essai',finAbonnement=null,contact={},couleur=null}){
   if(!['essai','standard','premium'].includes(plan))throw err(400,'Plan invalide');
   if(finAbonnement&&!/^\d{4}-\d{2}-\d{2}$/.test(finAbonnement))throw err(400,'Date de fin d\'abonnement invalide (AAAA-MM-JJ)');
   if(!SLUG.test(slug||''))throw err(400,'Identifiant invalide : 3 à 32 caractères (minuscules, chiffres, tirets)','SLUG_INVALIDE');
@@ -60,7 +62,7 @@ class Tenants{
     await db.prepare('INSERT INTO users(email,password_hash,nom,role) VALUES(?,?,?,?)').run(admin.email.trim(),await bcrypt.hash(admin.password,12),admin.nom||'Direction','admin');
     await db.prepare('INSERT INTO annees_scolaires(libelle,active) VALUES(?,1)').run(anneeCourante())})()
   }finally{await db.close()}
-  await this.p.prepare('INSERT INTO ecoles(slug,nom,db_driver,db_ref,langue_defaut,uploads_dir,plan,fin_abonnement,contact_nom,contact_email) VALUES(?,?,?,?,?,?,?,?,?,?)').run(slug,nom.trim(),driver,driver==='pg'?encrypt(ref):ref,langue,slug,plan,finAbonnement,contact.nom||null,contact.email||null);
+  await this.p.prepare('INSERT INTO ecoles(slug,nom,db_driver,db_ref,langue_defaut,uploads_dir,plan,fin_abonnement,contact_nom,contact_email,couleur) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(slug,nom.trim(),driver,driver==='pg'?encrypt(ref):ref,langue,slug,plan,finAbonnement,contact.nom||null,contact.email||null,couleur);
   await this.audit(superAdminId,'creer_ecole',slug,{nom,driver});
   return{slug,nom:nom.trim(),driver}}
  // Enregistre l'école historique (mono-école) sans toucher à ses données

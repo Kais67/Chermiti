@@ -81,3 +81,9 @@ test('ISOLATION A→B et B→A : jetons, listes, identifiants devinés, modifica
  // 8. tâches de fond : les relances reçoivent explicitement l'école
  const avantB=(await dbb.prepare('SELECT COUNT(*) n FROM journal_envois').get()).n;await require('../src/services/relances').lancer(da,{jours:7});
  assert.equal((await dbb.prepare('SELECT COUNT(*) n FROM journal_envois').get()).n,avantB,'les relances de A ne touchent pas B');assert.ok((await da.prepare('SELECT COUNT(*) n FROM journal_envois').get()).n>0,'relances envoyées dans A')});
+
+test('export RGPD : administrateur seulement, sans mots de passe, tracé',async()=>{
+ const x=await call('GET','/api/admin/export',T.a.admin,null,ec('a'));assert.equal(x.s,200);assert.ok(x.j.tables.eleves.length>200&&x.j.tables.paiements.length>500);
+ assert.ok(!JSON.stringify(x.j).includes('password_hash')&&!JSON.stringify(x.j).includes('$2'),'aucun mot de passe haché exporté');
+ assert.equal((await call('GET','/api/admin/export',T.a.directeur,null,ec('a'))).s,403);assert.equal((await call('GET','/api/admin/export',T.a.parent,null,ec('a'))).s,403);
+ assert.ok(await (await db('a')).prepare("SELECT 1 FROM audit_log WHERE action='export_donnees'").get())});

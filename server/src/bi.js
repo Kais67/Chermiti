@@ -7,6 +7,7 @@ const stats={
 const r1=x=>x===null||x===undefined?null:Math.round(x*10)/10,r2=x=>x===null||x===undefined?null:Math.round(x*100)/100,pct=(a,b)=>b?Math.round(a/b*1000)/10:null;
 const hm=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
 const joursOuvres=(d0,d1)=>{let n=0;for(let d=new Date(d0);d<=d1;d.setUTCDate(d.getUTCDate()+1)){const w=d.getUTCDay();if(w&&w<6)n++}return n};
+const{biAutorise,PLANS,TOUS}=require('./lib/plans');
 module.exports=(app,db,{auth,roles})=>{
  const all=(sql,...p)=>db.prepare(sql).all(...p),one=(sql,...p)=>db.prepare(sql).get(...p);
  const anneeActive=async()=>((await one('SELECT libelle FROM annees_scolaires WHERE active=1'))||{}).libelle;
@@ -159,9 +160,10 @@ module.exports=(app,db,{auth,roles})=>{
    recommandations:rec.sort((a,b)=>({haute:0,moyenne:1,basse:2}[a.priorite]-{haute:0,moyenne:1,basse:2}[b.priorite])),
    depenses:{disponible:false,message:'Les dépenses de l\'école ne sont pas saisies dans l\'application : la prévision porte sur les recettes et les besoins en ressources.'}}}
  const T={general,financier,pedagogique,absences,enseignants,communications,salles,risques,strategique};
- app.get('/api/bi',auth,roles('admin','comptable'),(q,r)=>r.json({tableaux:Object.keys(T).filter(k=>q.user.role==='admin'||k==='financier')}));
+ app.get('/api/bi',auth,roles('admin','comptable'),(q,r)=>{const vis=Object.keys(T).filter(k=>q.user.role==='admin'||k==='financier');r.json({plan:db.plan||null,tableaux:vis.filter(k=>biAutorise(db,k)),verrouilles:vis.filter(k=>!biAutorise(db,k))})});
  app.get('/api/bi/:t',auth,roles('admin','comptable'),async(q,r)=>{
   const f=T[q.params.t];if(!f)return r.status(404).json({erreur:'Tableau de bord inconnu'});
   if(q.user.role==='comptable'&&q.params.t!=='financier')return r.status(403).json({erreur:'Accès refusé'});
+  if(!biAutorise(db,q.params.t))return r.status(402).json({erreur:`Ce tableau de bord n'est pas inclus dans votre plan « ${(PLANS[db.plan]||{}).libelle} ». Contactez l'administration de la plateforme pour changer de plan.`,code:'PLAN_INSUFFISANT'});
   const an=/^\d{4}-\d{4}$/.test(q.query.annee||'')?q.query.annee:await anneeActive();if(!an)return r.status(409).json({erreur:'Aucune année scolaire active'});
   r.json(await f(an,q.query))})};

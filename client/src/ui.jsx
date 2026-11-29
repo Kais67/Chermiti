@@ -1,8 +1,8 @@
-import {tt} from './i18n';
+import {tt,LANGS,langue} from './i18n';
 import {useEffect,useState,createContext,useContext} from 'react';import {api} from './api';
 export const Ctx=createContext({});export const useApp=()=>useContext(Ctx);
 export const tnd=m=>(m/1000).toFixed(3)+' TND';export const jours=['','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
-export const fdate=d=>d?new Date(d.includes('T')||d.includes(' ')?d.replace(' ','T'):d+'T00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'—';
+export const fdate=d=>d?new Date(d.includes('T')||d.includes(' ')?d.replace(' ','T'):d+'T00:00').toLocaleDateString(LANGS[langue()].locale,{day:'numeric',month:'long',year:'numeric'}):'—';
 export function useLoad(path,deps=[]){const[d,setD]=useState(null),[e,setE]=useState('');const load=()=>path?api(path).then(x=>{setD(x);setE('')}).catch(x=>setE(x.message)):null;useEffect(()=>{load()},[path,...deps]);return[d,load,e]}
 export const Msg=({m})=>m?<p role="alert" className={m.ok?'note ok':'note err'}>{m.t}</p>:null;
 export const Vide=({t})=><div className="vide"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 14h38l6 6v30H10z" fill="none" stroke="currentColor" strokeWidth="2.500"/><path d="M18 26h28M18 34h28M18 42h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeDasharray="1 5"/></svg><p>{t||tt('Rien à afficher pour le moment.')}</p></div>;
@@ -41,3 +41,7 @@ export const ICO={livre:'📖',crayon:'✏️',calcul:'🔢',science:'🔬',croi
 export const MODES={especes:'💵 Espèces',virement:'🏦 Virement',mobile_money:'📱 Mobile money',carte_en_ligne:'💳 En ligne'};
 export const modeLabel=m=>MODES[m]?tt(MODES[m]):m;
 export const Chip=({nom,couleur,icone})=><span className="matiere" style={{'--c':couleur||'#6b7280'}}>{ICO[icone]||'⭐'} {nom}</span>;
+
+// Pagination réutilisable pour les listes volumineuses : <Paged list={rows}>{vis=>…tableau utilisant vis…}</Paged>
+export function Paged({list,size=20,children}){const[pg,setPg]=useState(0),n=Math.max(1,Math.ceil(list.length/size)),p=Math.min(pg,n-1),vis=list.slice(p*size,(p+1)*size);
+ return<>{children(vis)}{n>1&&<div className="rang pager"><button type="button" className="btn clair" disabled={p===0} onClick={()=>setPg(p-1)}>{tt('Précédent')}</button><span>{tt('Page')} {p+1}/ {n} · {list.length}</span><button type="button" className="btn clair" disabled={p>=n-1} onClick={()=>setPg(p+1)}>{tt('Suivant')}</button></div>}</>}

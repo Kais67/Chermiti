@@ -5,7 +5,7 @@ import{api}from'./api';import{tt,useLang,SelecteurLangue}from'./i18n';
 const EC=createContext({nom:'',slug:''});export const useEcole=()=>useContext(EC);
 export function EcoleGate({children}){
  const[info,setInfo]=useState(null),[liste,setListe]=useState([]),[need,setNeed]=useState(false),[code,setCode]=useState(localStorage.getItem('ecole')||''),[m,setM]=useState(null),{setLang}=useLang();
- const charger=()=>api('/public/ecole').then(i=>{setInfo(i);setNeed(false);if(i.nom)document.title=i.nom;if(!localStorage.getItem('lang'))setLang(i.langue_defaut,false)}).catch(e=>{if(['ECOLE_REQUISE','ECOLE_INCONNUE','ECOLE_SUSPENDUE'].includes(e.code)){setNeed(true);if(e.code!=='ECOLE_REQUISE')setM(e.message)}else{setInfo({nom:'',slug:''})}});
+ const charger=()=>api('/public/ecole').then(i=>{setInfo(i);setNeed(false);if(i.nom)document.title=i.nom;document.documentElement.dataset.theme=i.couleur||'';if(!localStorage.getItem('lang'))setLang(i.langue_defaut,false)}).catch(e=>{if(['ECOLE_REQUISE','ECOLE_INCONNUE','ECOLE_SUSPENDUE'].includes(e.code)){setNeed(true);if(e.code!=='ECOLE_REQUISE')setM(e.message)}else{setInfo({nom:'',slug:''})}});
  useEffect(()=>{charger();api('/public/ecoles').then(l=>Array.isArray(l)&&setListe(l)).catch(()=>{})},[]);
  const choisir=slug=>{localStorage.setItem('ecole',slug);setM(null);charger()};
  const valider=e=>{e.preventDefault();const c=code.trim().toLowerCase();if(!c)return;localStorage.setItem('ecole',c);setM(null);charger()};

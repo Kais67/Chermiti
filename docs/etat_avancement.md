@@ -28,6 +28,12 @@ Aucun bouton sans action (audit statique : 82 boutons, 0 sans gestionnaire). Auc
 * **Google Cloud** : `deploy/gcp/deploy.sh` + `docs/hebergement_google_cloud.md` (Cloud Run HTTPS, Cloud SQL, Cloud Storage, Secret Manager). ⚠ Non exécuté sur un vrai projet ; coûts à votre charge (confirmation « OUI » exigée par le script).
 * **iOS** : projet `client/ios` + workflow GitHub `ios.yml` (compilation simulateur ; IPA signé avec compte Apple Developer). ⚠ Non testé sur un vrai compte Apple. Voir `docs/publication_stores.md` (dont le risque de refus 4.2).
 
+## Version 2 — SaaS et design « école primaire » (novembre 2026)
+* **Plans et limites** (essai/standard/premium), **BI selon le plan**, alertes d'expiration, **couleur par école**, **assistance** (entrer comme administrateur, tracée), **tableau de bord du propriétaire**, **export RGPD**, pages légales trilingues. Voir `docs/plans_et_abonnements.md`.
+* **Design** : illustration d'école, arc-en-ciel, mascotte, thèmes de couleur, cartes d'écoles, pagination des grandes listes.
+* **Vérification réelle dans un navigateur** : ≈ 240 pages parcourues (6 profils × 2 écoles, français et arabe) sans erreur ; 8 parcours avec clics (connexion, création d'école, thème, BI verrouillée).
+* Correctifs trouvés par ces vérifications : boutons de la console coupés, pages de 74 000 px sans pagination, menus interdits visibles au directeur, libellés/dates non traduits, fermeture de la base lors d'une modification d'école.
+
 ## Reste à faire (je peux le faire sans vous)
 1. **Stockage des fichiers déposés** (photos, devoirs, pièces jointes) : ils sont sur le disque du serveur. En production, soit un disque persistant Render (payant), soit un stockage objet S3/R2 (code à écrire). Aujourd'hui : variable `UPLOADS_DIR`.
 2. **PDF en arabe** (reçus, bulletins) : restent en français (la bibliothèque PDF ne gère pas l'écriture arabe cursive sans police + moteur de mise en forme dédiés).

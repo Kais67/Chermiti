@@ -2,7 +2,7 @@
 
 Plateforme **multi-écoles** : React + Vite (interface web FR/AR/EN, application Android via Capacitor), Node.js + Express (API), **PostgreSQL** en production (PlatformDB + une base par école) ; SQLite uniquement pour les tests locaux et la démonstration.
 
-➡ État d'avancement, décisions à prendre et coûts : [`docs/etat_avancement.md`](docs/etat_avancement.md) · architecture : [`docs/architecture_multi_ecoles.md`](docs/architecture_multi_ecoles.md) · paiements : [`docs/paiements.md`](docs/paiements.md) · langues : [`docs/i18n.md`](docs/i18n.md) · Android : [`docs/android.md`](docs/android.md).
+➡ **Débutant : [`docs/GUIDE_DEBUTANT.md`](docs/GUIDE_DEBUTANT.md)** (lancer, modifier, envoyer sur GitHub, héberger, super-administrateur) · plans et abonnements : [`docs/plans_et_abonnements.md`](docs/plans_et_abonnements.md) · État d'avancement, décisions à prendre et coûts : [`docs/etat_avancement.md`](docs/etat_avancement.md) · architecture : [`docs/architecture_multi_ecoles.md`](docs/architecture_multi_ecoles.md) · paiements : [`docs/paiements.md`](docs/paiements.md) · langues : [`docs/i18n.md`](docs/i18n.md) · Android : [`docs/android.md`](docs/android.md).
 
 ## Installation (Windows, macOS, Linux)
 Prérequis : **Node.js 22 ou plus récent** (22 LTS ou 24), npm. Aucun outil de compilation n’est requis : si `better-sqlite3` (optionnel) ne s’installe pas, le projet utilise automatiquement le SQLite intégré à Node.

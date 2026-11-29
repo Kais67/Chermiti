@@ -1,3 +1,4 @@
+const{verifierQuotaEleves}=require('./lib/plans');
 const{adminStrict}=require('./middleware/auth');
 const{amap,afilter}=require('./lib/async');
 const{z}=require('zod'),bcrypt=require('bcryptjs'),multer=require('multer'),path=require('path'),fs=require('fs'),crypto=require('crypto'),express=require('express'),PDFDocument=require('pdfkit');
@@ -87,7 +88,7 @@ module.exports=(app,db,{auth,roles,parse,audit})=>{
  // Élèves : export / import CSV, RGPD
  app.get('/api/eleves/export.csv',auth,roles('admin','comptable'),async (q, r) => {r.type('text/csv').send('nom,prenom,date_naissance,annee_entree\n'+(await db.prepare('SELECT nom,prenom,date_naissance,annee_entree FROM eleves WHERE deleted_at IS NULL').all()).map(e=>[e.nom,e.prenom,e.date_naissance,e.annee_entree].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n'))});
  app.post('/api/eleves/import',auth,roles('admin'),express.text({type:'*/*'}),async (q, r) => {const lignes=String(q.body||'').split(/\r?\n/).map(l=>l.trim()).filter(Boolean).slice(1);let n=0;const an=await annee();
-  await db.transaction(async () => {for(const l of lignes){const c=l.split(',').map(x=>x.replace(/^"|"$/g,'').trim());if(c.length<3||!/^\d{4}-\d{2}-\d{2}$/.test(c[2]))throw err(400,'Ligne invalide : '+l);await db.prepare('INSERT INTO eleves(nom,prenom,date_naissance,annee_entree,annee_scolaire) VALUES(?,?,?,?,?)').run(c[0],c[1],c[2],c[3]||an.slice(0,4),an);n++}})();await audit(q.user.id,'eleves',null,'import',null,{n});r.json({importes:n})});
+  await verifierQuotaEleves(db,lignes.length);await db.transaction(async () => {for(const l of lignes){const c=l.split(',').map(x=>x.replace(/^"|"$/g,'').trim());if(c.length<3||!/^\d{4}-\d{2}-\d{2}$/.test(c[2]))throw err(400,'Ligne invalide : '+l);await db.prepare('INSERT INTO eleves(nom,prenom,date_naissance,annee_entree,annee_scolaire) VALUES(?,?,?,?,?)').run(c[0],c[1],c[2],c[3]||an.slice(0,4),an);n++}})();await audit(q.user.id,'eleves',null,'import',null,{n});r.json({importes:n})});
  app.get('/api/eleves/:id/export',auth,roles('admin'),async (q, r) => {const e=+q.params.id;r.json({eleve:await db.prepare('SELECT * FROM eleves WHERE id=?').get(e),notes:await db.prepare('SELECT * FROM notes WHERE eleve_id=?').all(e),absences:await db.prepare('SELECT * FROM absences WHERE eleve_id=?').all(e),paiements:await db.prepare('SELECT * FROM paiements WHERE eleve_id=?').all(e)})});
  app.put('/api/eleves/:id/anonymiser',auth,roles('admin'),async (q, r) => {await db.prepare("UPDATE eleves SET nom='Anonyme',prenom='Anonyme',antecedents_medicaux=NULL,deleted_at=COALESCE(deleted_at,datetime('now')) WHERE id=?").run(q.params.id);await audit(q.user.id,'eleves',+q.params.id,'anonymise');r.json({ok:true})});
  // Notes
@@ -228,7 +229,7 @@ module.exports=(app,db,{auth,roles,parse,audit})=>{
   return{cree:c.cree,email:c.email,mdp:c.mdp,email_envoye:c.cree&&mailer.actif()}}
  app.put('/api/preinscriptions/:id/statut',auth,roles('admin','comptable'),async (q, r) => {const d=parse(z.object({statut:z.enum(['validee','refusee'])}),q.body);const p=await db.prepare('SELECT * FROM preinscriptions WHERE id=?').get(q.params.id);if(!p)throw err(404,'Introuvable');if(p.statut!=='en_attente')throw err(409,'Déjà traitée');
   const c=await db.transaction(async () => {await db.prepare('UPDATE preinscriptions SET statut=? WHERE id=?').run(d.statut,p.id);let cp=null;
-   if(d.statut==='validee'){const an=await annee();const eid=(await db.prepare('INSERT INTO eleves(nom,prenom,date_naissance,annee_entree,annee_scolaire) VALUES(?,?,?,?,?)').run(p.nom,p.prenom,p.date_naissance,an.slice(0,4),an)).lastInsertRowid;await db.prepare('UPDATE preinscriptions SET eleve_id=? WHERE id=?').run(eid,p.id);cp=await creerCompteParent(p,eid,q.user.id)}
+   if(d.statut==='validee'){await verifierQuotaEleves(db);const an=await annee();const eid=(await db.prepare('INSERT INTO eleves(nom,prenom,date_naissance,annee_entree,annee_scolaire) VALUES(?,?,?,?,?)').run(p.nom,p.prenom,p.date_naissance,an.slice(0,4),an)).lastInsertRowid;await db.prepare('UPDATE preinscriptions SET eleve_id=? WHERE id=?').run(eid,p.id);cp=await creerCompteParent(p,eid,q.user.id)}
    await audit(q.user.id,'preinscriptions',p.id,d.statut);return cp})();
   r.json({ok:true,compte:c?infoCompte(c,p):null})});
  app.post('/api/preinscriptions/:id/compte',auth,roles('admin','comptable'),async (q, r) => {const p=await db.prepare('SELECT * FROM preinscriptions WHERE id=?').get(q.params.id);if(!p)throw err(404,'Introuvable');if(p.statut!=='validee')throw err(409,"La pré-inscription n'est pas validée");

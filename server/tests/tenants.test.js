@@ -83,3 +83,35 @@ test('super-administrateur : changer son mot de passe ; réinitialisation forcé
  assert.equal((await lg('Reinitialise-98765')).s,401,'sans FORCE_RESET le mot de passe ne change pas');
  process.env.SUPER_ADMIN_FORCE_RESET='true';await main.bootstrapSuperAdmin(srvObj.platform);delete process.env.SUPER_ADMIN_FORCE_RESET;
  assert.equal((await lg('Reinitialise-98765')).s,200,'mot de passe réinitialisé');assert.equal((await lg('NouveauMdp-12345')).s,401)});
+
+test('plans : limite d\'élèves, tableaux de bord selon le plan, alerte d\'expiration, couleur, assistance, tableau de bord propriétaire',async()=>{
+ const D='t'+sfx+'-d',sa=(await call('POST','/api/plateforme/login',null,{email:'root@plateforme.tn',password:'Reinitialise-98765'})).j.token,h={'x-ecole':D};
+ const fin=new Date(Date.now()+10*864e5).toISOString().slice(0,10);
+ assert.equal((await call('POST','/api/plateforme/ecoles',sa,{slug:D,nom:'École D',plan:'essai',fin_abonnement:fin,couleur:'violet',contact:{email:'d@d.tn'},admin:{email:'d@d.tn',password:'MotDePasse123'}})).s,201);
+ assert.equal((await call('POST','/api/plateforme/ecoles',sa,{slug:'t'+sfx+'-x',nom:'X',couleur:'rose',admin:{email:'x@x.tn',password:'MotDePasse123'}})).s,400,'couleur inconnue refusée');
+ const info=(await call('GET','/api/public/ecole',null,null,h)).j;assert.equal(info.couleur,'violet');assert.equal(info.plan,'essai');assert.match(info.annee,/^\d{4}-\d{4}$/);
+ const t=(await call('POST','/api/auth/login',null,{email:'d@d.tn',password:'MotDePasse123'},h)).j.token;
+ const moi=(await call('GET','/api/auth/moi',t,null,h)).j;assert.strictEqual(moi.mdp_temporaire,false,'booléen (plus de « 0 » affiché)');assert.equal(moi.abonnement.plan,'essai');assert.ok(moi.abonnement.jours_restants>=9&&moi.abonnement.jours_restants<=11,'jours restants calculés');
+ // tableaux de bord : le plan essai n'ouvre que 2 tableaux
+ const bi=(await call('GET','/api/bi',t,null,h)).j;assert.deepEqual(bi.tableaux,['general','financier']);assert.ok(bi.verrouilles.includes('strategique'));
+ assert.equal((await call('GET','/api/bi/general',t,null,h)).s,200);const lock=await call('GET','/api/bi/strategique',t,null,h);assert.equal(lock.s,402);assert.equal(lock.j.code,'PLAN_INSUFFISANT');
+ // limite d'élèves (essai : 60)
+ const an=(await call('GET','/api/annees',t,null,h)).j[0].libelle;assert.equal((await call('POST','/api/classes',t,{niveau:'1re année',section:'A',capacite:45,annee_scolaire:an},h)).s,201);
+ const dbD=(await srvObj.tenants.get(D)).db;for(let i=0;i<59;i++)await dbD.prepare("INSERT INTO eleves(nom,prenom,date_naissance,annee_entree,annee_scolaire) VALUES('N','P','2020-03-12','2026',?)").run(an);
+ const el=i=>call('POST','/api/eleves',t,{nom:'Dernier'+i,prenom:'Eleve',date_naissance:'2020-03-12',annee_entree:'2026',annee_scolaire:an},h);
+ const e1=await el(1);assert.equal(e1.s,201,'le 60e élève passe : '+JSON.stringify(e1.j));const refus=await el(2);assert.equal(refus.s,402,'le 61e est refusé');assert.equal(refus.j.code,'LIMITE_PLAN');
+ // passage au plan premium par le super-admin : effet immédiat
+ assert.equal((await call('PUT','/api/plateforme/ecoles/'+D,sa,{plan:'premium'})).s,200);
+ assert.equal((await el(3)).s,201,'plan premium : plus de limite');assert.equal((await call('GET','/api/bi/strategique',t,null,h)).s,200);
+ // assistance : entrer comme administrateur, tracé
+ assert.equal((await call('POST',`/api/plateforme/ecoles/${D}/entrer`,null,{})).s,401);
+ const en=await call('POST',`/api/plateforme/ecoles/${D}/entrer`,sa,{});assert.equal(en.s,200);
+ const mo2=(await call('GET','/api/auth/moi',en.j.token,null,h)).j;assert.equal(mo2.role,'admin');assert.equal(mo2.via,'plateforme');
+ assert.equal((await call('GET','/api/auth/moi',en.j.token,null,{'x-ecole':'t'+sfx+'-a'})).s,401,'le jeton d\'assistance ne vaut que pour cette école');
+ assert.ok(await dbD.prepare("SELECT 1 FROM audit_log WHERE action='entree_assistance'").get(),'tracé dans le journal de l\'école');
+ // tableau de bord du propriétaire
+ await call('PUT','/api/plateforme/ecoles/t'+sfx+'-c',sa,{fin_abonnement:'2020-01-01'});
+ const tb=await call('GET','/api/plateforme/tableau-de-bord',null);assert.equal(tb.s,401);
+ const tdb=(await call('GET','/api/plateforme/tableau-de-bord',sa)).j;assert.ok(tdb.ecoles.total>=4&&tdb.ecoles.actives>=3);assert.ok(tdb.par_plan.premium>=1);assert.ok(tdb.expirees.some(x=>x.slug==='t'+sfx+'-c'));assert.ok(tdb.utilisation.some(x=>x.slug===D&&x.eleves>=61));
+ // les écoles plus anciennes (sans plan en cache) ne sont pas limitées
+ assert.ok(tdb.total_eleves>=61)});
